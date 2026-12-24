@@ -16,6 +16,91 @@ PIECE_VALUES = {
 MATE = 100_000
 INFINITY = 1_000_000
 
+# Bonus for each square, in centipawns, seen from White's side (a8 is top left).
+# Values from Tomasz Michniewski's "Simplified Evaluation Function".
+PAWN_TABLE = [
+      0,   0,   0,   0,   0,   0,   0,   0,
+     50,  50,  50,  50,  50,  50,  50,  50,
+     10,  10,  20,  30,  30,  20,  10,  10,
+      5,   5,  10,  25,  25,  10,   5,   5,
+      0,   0,   0,  20,  20,   0,   0,   0,
+      5,  -5, -10,   0,   0, -10,  -5,   5,
+      5,  10,  10, -20, -20,  10,  10,   5,
+      0,   0,   0,   0,   0,   0,   0,   0,
+]
+KNIGHT_TABLE = [
+    -50, -40, -30, -30, -30, -30, -40, -50,
+    -40, -20,   0,   0,   0,   0, -20, -40,
+    -30,   0,  10,  15,  15,  10,   0, -30,
+    -30,   5,  15,  20,  20,  15,   5, -30,
+    -30,   0,  15,  20,  20,  15,   0, -30,
+    -30,   5,  10,  15,  15,  10,   5, -30,
+    -40, -20,   0,   5,   5,   0, -20, -40,
+    -50, -40, -30, -30, -30, -30, -40, -50,
+]
+BISHOP_TABLE = [
+    -20, -10, -10, -10, -10, -10, -10, -20,
+    -10,   0,   0,   0,   0,   0,   0, -10,
+    -10,   0,   5,  10,  10,   5,   0, -10,
+    -10,   5,   5,  10,  10,   5,   5, -10,
+    -10,   0,  10,  10,  10,  10,   0, -10,
+    -10,  10,  10,  10,  10,  10,  10, -10,
+    -10,   5,   0,   0,   0,   0,   5, -10,
+    -20, -10, -10, -10, -10, -10, -10, -20,
+]
+ROOK_TABLE = [
+      0,   0,   0,   0,   0,   0,   0,   0,
+      5,  10,  10,  10,  10,  10,  10,   5,
+     -5,   0,   0,   0,   0,   0,   0,  -5,
+     -5,   0,   0,   0,   0,   0,   0,  -5,
+     -5,   0,   0,   0,   0,   0,   0,  -5,
+     -5,   0,   0,   0,   0,   0,   0,  -5,
+     -5,   0,   0,   0,   0,   0,   0,  -5,
+      0,   0,   0,   5,   5,   0,   0,   0,
+]
+QUEEN_TABLE = [
+    -20, -10, -10,  -5,  -5, -10, -10, -20,
+    -10,   0,   0,   0,   0,   0,   0, -10,
+    -10,   0,   5,   5,   5,   5,   0, -10,
+     -5,   0,   5,   5,   5,   5,   0,  -5,
+      0,   0,   5,   5,   5,   5,   0,  -5,
+    -10,   5,   5,   5,   5,   5,   0, -10,
+    -10,   0,   5,   0,   0,   0,   0, -10,
+    -20, -10, -10,  -5,  -5, -10, -10, -20,
+]
+# the king hides in the corner while there are many pieces...
+KING_TABLE = [
+    -30, -40, -40, -50, -50, -40, -40, -30,
+    -30, -40, -40, -50, -50, -40, -40, -30,
+    -30, -40, -40, -50, -50, -40, -40, -30,
+    -30, -40, -40, -50, -50, -40, -40, -30,
+    -20, -30, -30, -40, -40, -30, -30, -20,
+    -10, -20, -20, -20, -20, -20, -20, -10,
+     20,  20,   0,   0,   0,   0,  20,  20,
+     20,  30,  10,   0,   0,  10,  30,  20,
+]
+# ...and walks to the center in the endgame
+KING_ENDGAME_TABLE = [
+    -50, -40, -30, -20, -20, -30, -40, -50,
+    -30, -20, -10,   0,   0, -10, -20, -30,
+    -30, -10,  20,  30,  30,  20, -10, -30,
+    -30, -10,  30,  40,  40,  30, -10, -30,
+    -30, -10,  30,  40,  40,  30, -10, -30,
+    -30, -10,  20,  30,  30,  20, -10, -30,
+    -30, -30,   0,   0,   0,   0, -30, -30,
+    -50, -30, -30, -30, -30, -30, -30, -50,
+]
+TABLES = {
+    chess.PAWN: PAWN_TABLE,
+    chess.KNIGHT: KNIGHT_TABLE,
+    chess.BISHOP: BISHOP_TABLE,
+    chess.ROOK: ROOK_TABLE,
+    chess.QUEEN: QUEEN_TABLE,
+    chess.KING: KING_TABLE,
+}
+ENDGAME_MATERIAL = 2600  # both sides together, pawns not counted
+MISSING_SHIELD_PAWN = 15
+
 
 def material(board):
     """Material balance in centipawns, positive when the side to move is ahead."""
@@ -24,6 +109,43 @@ def material(board):
         value = PIECE_VALUES[piece.piece_type]
         score += value if piece.color == board.turn else -value
     return score
+
+
+def king_shield(board, color):
+    """Penalty for each file around the king without a pawn just in front of it."""
+    king = board.king(color)
+    file, rank = chess.square_file(king), chess.square_rank(king)
+    forward = 1 if color == chess.WHITE else -1
+    pawns = board.pieces(chess.PAWN, color)
+
+    penalty = 0
+    for f in range(max(file - 1, 0), min(file + 1, 7) + 1):
+        # the pawn can be one or two squares ahead of the king
+        ahead = [chess.square(f, r) for r in (rank + forward, rank + 2 * forward) if 0 <= r <= 7]
+        if not any(square in pawns for square in ahead):
+            penalty -= MISSING_SHIELD_PAWN
+    return penalty
+
+
+def handwritten(board):
+    """Material + piece positions + king safety, for the side to move."""
+    pieces = board.piece_map()
+    big_pieces = sum(PIECE_VALUES[p.piece_type] for p in pieces.values() if p.piece_type != chess.PAWN)
+    endgame = big_pieces <= ENDGAME_MATERIAL
+
+    score = 0  # from White's side
+    for square, piece in pieces.items():
+        table = TABLES[piece.piece_type]
+        if piece.piece_type == chess.KING and endgame:
+            table = KING_ENDGAME_TABLE
+        # tables start at a8 but python-chess starts at a1, so White's squares are flipped
+        index = chess.square_mirror(square) if piece.color == chess.WHITE else square
+        value = PIECE_VALUES[piece.piece_type] + table[index]
+        score += value if piece.color == chess.WHITE else -value
+
+    if not endgame:
+        score += king_shield(board, chess.WHITE) - king_shield(board, chess.BLACK)
+    return score if board.turn == chess.WHITE else -score
 
 
 def move_priority(board, move):
@@ -75,7 +197,7 @@ def search(board, depth, alpha, beta, evaluate):
     return best
 
 
-def choose_move(board, depth=3, evaluate=material):
+def choose_move(board, depth=3, evaluate=handwritten):
     """Best move and its score. `evaluate` is the judge, so it can be swapped later."""
     best_move, best_score = None, -INFINITY
     for move in ordered_moves(board):
