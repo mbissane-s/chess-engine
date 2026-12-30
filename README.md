@@ -20,11 +20,13 @@ The handwritten evaluation adds up three things:
 
 | Stockfish level | Wins | Draws | Losses |
 |---|---|---|---|
-| 1 | 5 | 10 | 25 |
-| 2 | 1 | 7 | 32 |
-| 3 | 1 | 7 | 32 |
+| 1 | 24 | 5 | 11 |
+| 2 | 21 | 5 | 14 |
+| 3 | 14 | 6 | 20 |
 
 Every game is in `results/stockfish.csv`.
+
+The first version only won 7 games out of 120. It stopped after exactly 3 half-moves, even in the middle of a trade, so it thought that taking a protected pawn with the queen was a good deal. Now it finishes the captures before judging the position (this is called quiescence search), and it wins 59 games out of 120.
 
 ## Run it
 

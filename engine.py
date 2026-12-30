@@ -167,6 +167,24 @@ def ordered_moves(board):
     return sorted(board.legal_moves, key=lambda m: move_priority(board, m), reverse=True)
 
 
+def search_captures(board, alpha, beta, evaluate):
+    """Finish the captures before judging, to never stop in the middle of a trade."""
+    best = evaluate(board)  # nobody is forced to capture
+    alpha = max(alpha, best)
+    if alpha >= beta:
+        return best
+    captures = sorted(board.generate_legal_captures(), key=lambda m: move_priority(board, m), reverse=True)
+    for move in captures:
+        board.push(move)
+        score = -search_captures(board, -beta, -alpha, evaluate)
+        board.pop()
+        best = max(best, score)
+        alpha = max(alpha, score)
+        if alpha >= beta:
+            break
+    return best
+
+
 def search(board, depth, alpha, beta, evaluate):
     """Score of the position for the side to move.
 
@@ -183,7 +201,7 @@ def search(board, depth, alpha, beta, evaluate):
     if board.halfmove_clock >= 100:
         return 0
     if depth == 0:
-        return evaluate(board)
+        return search_captures(board, alpha, beta, evaluate)
 
     best = -INFINITY
     for move in moves:
