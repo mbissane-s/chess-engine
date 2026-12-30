@@ -14,6 +14,18 @@ The handwritten evaluation adds up three things:
 - **Position**: a bonus or penalty depending on the square, for example knights are better in the center. The king has a second table for the endgame.
 - **King safety**: a small penalty for each missing pawn in front of the king.
 
+## Results against Stockfish
+
+40 games per level. Each game starts with two random moves per side, and each opening is played once with each color. My engine looks 3 half-moves ahead, Stockfish 19 is limited to depth 5 and a low "Skill Level" (it goes from 0 to 20).
+
+| Stockfish level | Wins | Draws | Losses |
+|---|---|---|---|
+| 1 | 5 | 10 | 25 |
+| 2 | 1 | 7 | 32 |
+| 3 | 1 | 7 | 32 |
+
+Every game is in `results/stockfish.csv`.
+
 ## Run it
 
 ```
@@ -22,6 +34,12 @@ python engine.py
 ```
 
 This plays a quick game against random moves.
+
+To replay the matches, install Stockfish (`brew install stockfish` on a Mac) and run:
+
+```
+python match.py
+```
 
 ## Credits
 
