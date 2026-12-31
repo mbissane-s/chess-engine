@@ -49,10 +49,10 @@ The gray lines are the 95% margins: with 40 games, luck still matters a lot. Eve
 
 ```
 pip install -r requirements.txt
-python engine.py
+streamlit run app.py
 ```
 
-This plays a quick game against random moves.
+This opens a page where you can play against the engine and choose its judge.
 
 To replay the matches, install Stockfish (`brew install stockfish` on a Mac) and run:
 
@@ -62,7 +62,7 @@ python match.py
 
 This plays 340 games and takes about half an hour.
 
-To train the network again, run `learned_evaluation.ipynb` from top to bottom. The games (18 MB) are downloaded on first run and cached in `data/`.
+To train the network again, run `pip install -r requirements-training.txt`, then `learned_evaluation.ipynb` from top to bottom. The games (18 MB) are downloaded on first run and cached in `data/`.
 
 ## Credits
 
