@@ -1,1 +1,6 @@
 chess
+numpy
+torch
+matplotlib
+zstandard
+ipykernel

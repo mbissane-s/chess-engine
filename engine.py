@@ -1,9 +1,11 @@
 """A small chess engine: minimax with alpha-beta pruning and move ordering."""
 
 import random
+from pathlib import Path
 
 import chess
 import chess.pgn
+import numpy as np
 
 PIECE_VALUES = {
     chess.PAWN: 100,
@@ -146,6 +148,36 @@ def handwritten(board):
     if not endgame:
         score += king_shield(board, chess.WHITE) - king_shield(board, chess.BLACK)
     return score if board.turn == chess.WHITE else -score
+
+
+def piece_indices(board):
+    """One number from 0 to 767 per piece: 12 kinds of pieces x 64 squares.
+
+    The board is always seen from the side to move, so the network never has to
+    learn the same thing twice, once for White and once for Black.
+    """
+    indices = []
+    for square, piece in board.piece_map().items():
+        if board.turn == chess.BLACK:
+            square = chess.square_mirror(square)
+        kind = piece.piece_type - 1 + (0 if piece.color == board.turn else 6)
+        indices.append(64 * kind + square)
+    return indices
+
+
+def load_learned(path=Path(__file__).parent / "model.npz"):
+    """The evaluation trained in learned_evaluation.ipynb, ready for choose_move."""
+    model = np.load(path)
+    pieces, bias = model["pieces"], model["bias"]
+    output, output_bias = model["output"], float(model["output_bias"])
+    scale = float(model["scale"])
+
+    def learned(board):
+        # plain numpy is much faster than PyTorch for one position at a time
+        hidden = np.maximum(pieces[piece_indices(board)].sum(axis=0) + bias, 0)
+        return scale * (float(hidden @ output) + output_bias)
+
+    return learned
 
 
 def move_priority(board, move):
