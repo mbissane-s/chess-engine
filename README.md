@@ -2,7 +2,7 @@
 
 A small chess engine written from scratch in Python. The goal is to compare two judges inside the same engine: an evaluation written by hand, and one learned by a neural network.
 
-Work in progress: both evaluations are ready, the full comparison comes next.
+Spoiler: the network is better at guessing who will win, but the handwritten version plays better.
 
 ## How it works
 
@@ -21,21 +21,29 @@ The learned evaluation is a tiny neural network (49,345 parameters). It only see
 | Handwritten | 0.581 | 67.6% |
 | Learned | 0.567 | 69.1% |
 
-## Results against Stockfish
+## Results
 
-These games use the handwritten evaluation.
+Same engine, same depth (3 half-moves), only the judge changes. Each game starts with two random moves per side, and each opening is played once with each color.
 
-40 games per level. Each game starts with two random moves per side, and each opening is played once with each color. My engine looks 3 half-moves ahead, Stockfish 19 is limited to depth 5 and a low "Skill Level" (it goes from 0 to 20).
+**Learned against handwritten**, 100 games: 31 wins, 5 draws, 64 losses. The handwritten version is clearly stronger.
 
-| Stockfish level | Wins | Draws | Losses |
-|---|---|---|---|
-| 1 | 24 | 5 | 11 |
-| 2 | 21 | 5 | 14 |
-| 3 | 14 | 6 | 20 |
+**Against Stockfish 19**, 40 games per level. Stockfish is limited to depth 5 and a low "Skill Level" (it goes from 0 to 20). The score counts half a point for a draw.
 
-Every game is in `results/stockfish.csv`.
+| Stockfish level | Handwritten (win / draw / loss) | Score | Learned (win / draw / loss) | Score |
+|---|---|---|---|---|
+| 1 | 24 / 5 / 11 | 66% | 19 / 7 / 14 | 56% |
+| 2 | 21 / 5 / 14 | 59% | 14 / 12 / 14 | 50% |
+| 3 | 14 / 6 / 20 | 42% | 6 / 7 / 27 | 24% |
 
-The first version only won 7 games out of 120. It stopped after exactly 3 half-moves, even in the middle of a trade, so it thought that taking a protected pawn with the queen was a good deal. Now it finishes the captures before judging the position (this is called quiescence search), and it wins 59 games out of 120.
+![Score of both versions against Stockfish](results/comparison.png)
+
+The gray lines are the 95% margins: with 40 games, luck still matters a lot. Every game is in `results/`.
+
+## Observations
+
+**Better at guessing, worse at playing.** The network guesses the winner of a real game more often than my rules, but it loses against them. It only learned who won, so it finds big pieces too cheap: once a side is winning, one more piece changes little. It has also rarely seen the strange positions that the engine meets while searching. This is my best explanation, I haven't tested it.
+
+**Finishing the captures changed everything.** The first handwritten version only won 7 games out of 120 against Stockfish. It stopped after exactly 3 half-moves, even in the middle of a trade, so it thought that taking a protected pawn with the queen was a good deal. Now it finishes the captures before judging the position (this is called quiescence search), and it wins 59 games out of 120.
 
 ## Run it
 
@@ -51,6 +59,8 @@ To replay the matches, install Stockfish (`brew install stockfish` on a Mac) and
 ```
 python match.py
 ```
+
+This plays 340 games and takes about half an hour.
 
 To train the network again, run `learned_evaluation.ipynb` from top to bottom. The games (18 MB) are downloaded on first run and cached in `data/`.
 
