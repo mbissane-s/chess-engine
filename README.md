@@ -2,6 +2,8 @@
 
 A small chess engine written from scratch in Python. The goal is to compare two judges inside the same engine: an evaluation written by hand, and one learned by a neural network.
 
+**[Play against it online](https://mbissane-chess-engine.streamlit.app)** and choose which judge you want to face. The page may take a moment to wake up.
+
 Spoiler: the network is better at guessing who will win, but the handwritten version plays better.
 
 ## How it works
