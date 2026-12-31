@@ -4,6 +4,8 @@ A small chess engine written from scratch in Python. The goal is to compare two 
 
 **[Play against it online](https://mbissane-chess-engine.streamlit.app)** and choose which judge you want to face. The page may take a moment to wake up.
 
+[![A short game against the engine](assets/demo.gif)](https://mbissane-chess-engine.streamlit.app)
+
 Spoiler: the network is better at guessing who will win, but the handwritten version plays better.
 
 ## How it works
@@ -46,6 +48,11 @@ The gray lines are the 95% margins: with 40 games, luck still matters a lot. Eve
 **Better at guessing, worse at playing.** The network guesses the winner of a real game more often than my rules, but it loses against them. It only learned who won, so it finds big pieces too cheap: once a side is winning, one more piece changes little. It has also rarely seen the strange positions that the engine meets while searching. This is my best explanation, I haven't tested it.
 
 **Finishing the captures changed everything.** The first handwritten version only won 7 games out of 120 against Stockfish. It stopped after exactly 3 half-moves, even in the middle of a trade, so it thought that taking a protected pawn with the queen was a good deal. Now it finishes the captures before judging the position (this is called quiescence search), and it wins 59 games out of 120.
+
+## Next steps
+
+- **Test my explanation.** Train the same network on Stockfish's evaluations instead of the results of the games. A Stockfish score says how much a side is winning, not just who won in the end. If the network then values the big pieces correctly and beats the handwritten version, the training labels were the problem.
+- **Show it stranger positions.** If better labels are not enough, add positions that the engine meets while searching, not only positions from real games.
 
 ## Run it
 
